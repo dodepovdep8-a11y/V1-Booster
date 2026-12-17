@@ -8,12 +8,21 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Find project
+        run: |
+          if [ -z "$(find . -name settings.gradle.kts -not -path './.git/*' | head -1)" ]; then
+            find . -name '*.zip' -not -path './.git/*' | while read z; do unzip -qo "$z" -d "$(dirname "$z")"; done
+          fi
+          F=$(find . -name settings.gradle.kts -not -path './.git/*' | head -1)
+          echo "PROJECT_DIR=$(dirname "$F")" >> $GITHUB_ENV
+          echo "Project found in: $(dirname "$F")"
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 17 }
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: 8.7 }
-      - run: gradle assembleDebug --no-daemon
+      - name: Build
+        run: cd "$PROJECT_DIR" && gradle assembleDebug --no-daemon
       - uses: actions/upload-artifact@v4
         with:
           name: GameBoosterV1-APK
-          path: app/build/outputs/apk/debug/*.apk
+          path: ${{ env.PROJECT_DIR }}/app/build/outputs/apk/debug/*.apk
